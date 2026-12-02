@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Launch Kit Studio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0}</style>
+</head>
+<body>
+<style>
+/* Layout: a workbench. Book details on the left, the finished kit on the right, one build button between them. */
+:root{
+  --bg:#F2F4F5; --surface:#FFFFFF; --ink:#16212B; --muted:#5B6873; --line:#D6DCE0;
+  --accent:#0B6B63; --accent-ink:#FFFFFF; --note-bg:#FFF3D1; --note-ink:#5E4300; --bad:#A32B2B;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F1519; --surface:#172026; --ink:#E8EDF0; --muted:#9AA7B1; --line:#2B363E;
+  --accent:#55C4B7; --accent-ink:#06211E; --note-bg:#3A2E0B; --note-ink:#F3D98A; --bad:#F09A9A; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0F1519; --surface:#172026; --ink:#E8EDF0; --muted:#9AA7B1; --line:#2B363E;
+  --accent:#55C4B7; --accent-ink:#06211E; --note-bg:#3A2E0B; --note-ink:#F3D98A; --bad:#F09A9A; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.5;
+  padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+header.top h1{font-family:var(--display);font-weight:600;font-size:30px;margin:0;letter-spacing:-0.01em}
+header.top p{margin:0;color:var(--muted)}
+.bench{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.bench{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:600}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:13px}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=date],input[type=url],input[type=email],textarea{
+  font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:84px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,.pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{border:1px dashed var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}
+.pick img{height:110px;width:auto;max-width:100%;object-fit:cover;border-radius:4px;background:var(--bg)}
+.pick img:not([src]){display:none}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span{font-size:12px;color:var(--muted);font-weight:400}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 14px;font-weight:500}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:11px 16px}
+button:disabled{opacity:.55;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.status{font-size:13px;color:var(--muted);min-height:20px}
+.status.bad{color:var(--bad)}
+.note{background:var(--note-bg);color:var(--note-ink);border-radius:6px;padding:8px 12px;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 16px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.outhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.outhead h2{margin:0}
+.kitframe{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kitframe a{pointer-events:none}
+.gfx{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.gfx figure{margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.gfx canvas{width:100%;height:auto;border-radius:6px;border:1px solid var(--line);display:block}
+.gfx figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.gfx figcaption span{color:var(--muted);font-variant-numeric:tabular-nums}
+.gfx button{padding:4px 10px;font-size:13px}
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.card h3{margin:0;font-size:14px}
+.card p,.pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:70ch}
+.card button{padding:4px 10px;font-size:13px}
+.edit{display:flex;flex-direction:column;gap:12px}
+.edit textarea{min-height:64px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Launch Kit Studio</h1>
+    <p>Book details in, a media kit, social graphics, captions and a press release out.</p>
+  </header>
+
+  <div class="bench">
+    <section class="panel" aria-label="Book details">
+      <h2>Book details</h2>
+      <form id="f" autocomplete="off">
+        <div class="actions"><span class="status" style="flex:1 1 180px">Fill in the details, choose the cover and photo, then build.</span><button type="button" id="loadEx">Show an example</button></div>
+        <div id="exampleNote" class="note" hidden>This is an example author. Replace every field and both images before building.</div>
+        <label>Book title<input type="text" id="title" required></label>
+        <label>Subtitle<input type="text" id="subtitle"></label>
+        <label>Author name<input type="text" id="author" required></label>
+        <div class="row2">
+          <label>Genre<input type="text" id="genre"></label>
+          <label>Launch date<input type="date" id="launch"></label>
+        </div>
+        <label>Buy link<input type="url" id="buy" placeholder="https://"></label>
+        <label>Media contact email<input type="email" id="contact"></label>
+        <div class="picks">
+          <label class="pick"><img id="coverPrev" alt="Book cover preview"><input type="file" id="coverFile" accept="image/*">Book cover<span>Choose image</span></label>
+          <label class="pick"><img id="photoPrev" alt="Author photo preview"><input type="file" id="photoFile" accept="image/*">Author photo<span>Choose image</span></label>
+        </div>
+        <label>Book description <small>The back-cover blurb or Amazon description.</small><textarea id="desc" rows="5" required></textarea></label>
+        <label>Author bio <small>Rough notes are fine. Only facts given here are used.</small><textarea id="bio" rows="4" required></textarea></label>
+        <label>Lines from the book <small>Optional, one per line. These become the quote graphics.</small><textarea id="lines" rows="3"></textarea></label>
+        <div class="actions">
+          <button type="submit" class="primary" id="build">Build the kit</button>
+          <button type="button" id="stop" hidden>Stop</button>
+        </div>
+        <div class="status" id="status" role="status"></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-label="Kit">
+      <div class="outhead">
+        <h2 id="kitName">Kit</h2>
+        <button type="button" class="primary" id="zip">Download full kit (.zip)</button>
+      </div>
+      <div id="empty"><p style="margin:0 0 8px;max-width:60ch">The finished kit appears here once you build it:</p><ul style="margin:0;padding-left:20px;color:var(--muted)"><li>A media kit page with the book summary, bios, talking points and interview questions</li><li>Seven social graphics coloured from the book cover</li><li>Six captions with hashtags</li><li>A press release draft</li></ul></div>
+      <div id="out" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="kit" aria-selected="true">Media kit</button>
+        <button role="tab" data-tab="gfx" aria-selected="false">Social graphics</button>
+        <button role="tab" data-tab="cap" aria-selected="false">Captions</button>
+        <button role="tab" data-tab="press" aria-selected="false">Press release</button>
+        <button role="tab" data-tab="edit" aria-selected="false">Edit text</button>
+      </div>
+      <div id="tab-kit"><div class="kitframe" id="kitPreview"></div></div>
+      <div id="tab-gfx" hidden>
+        <div id="quoteNote" class="note" style="margin-bottom:12px" hidden>The quote graphics use drafted lines. Have the author approve them, or paste real lines from the book and rebuild.</div>
+        <div class="gfx" id="gfx"></div>
+      </div>
+      <div id="tab-cap" hidden><div class="cards" id="caps"></div></div>
+      <div id="tab-press" hidden><div class="card"><header><h3>Press release draft</h3><button type="button" id="copyPress">Copy</button></header><div class="pre" id="press"></div></div></div>
+      <div id="tab-edit" hidden><p class="status" style="margin:0 0 12px">Changes here update the kit, the graphics and the download.</p><div class="edit" id="edit"></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const paras = s => String(s || "").split(/\n\s*\n/).filter(x => x.trim()).map(x => "<p>" + esc(x.trim()) + "</p>").join("");
+const slug = s => String(s || "book").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "book";
+const SERIF = '"Fraunces",Georgia,serif', SANS = '"Instrument Sans",system-ui,sans-serif';
+
+/* ---------- state ---------- */
+const FIELDS = ["title","subtitle","author","genre","launch","buy","contact","desc","bio","lines"];
+const EXAMPLE = {
+  title:"The Quiet Return", subtitle:"Coming home to yourself after a life spent caring for everyone else",
+  author:"Marianne Okafor", genre:"Personal growth / memoir", launch:"", buy:"", contact:"",
+  desc:"After thirty years as a nurse, a mother and the person everyone called first, Marianne Okafor realised she could describe everyone's needs but her own. The Quiet Return is her account of the year she stopped, listened and rebuilt a life that included herself. Part memoir, part practical guide, it offers seven practices for women who have given for decades and are ready to receive.",
+  bio:"Marianne Okafor worked as a palliative care nurse for thirty years. She now leads retreats for women in midlife and lives in Bristol with her husband and two dogs. The Quiet Return is her first book.",
+  lines:""
+};
+const EXAMPLE_TEXT = {
+  tagline:"For the woman everyone calls first.",
+  summary_short:"A former palliative care nurse tells how she stopped, listened and rebuilt a life that included herself, and shares seven practices for women who have spent decades giving.",
+  summary_long:"After thirty years as a nurse, a mother and the person everyone called first, Marianne Okafor realised she could describe everyone's needs but her own.\n\nThe Quiet Return is her account of the year she stopped, listened and rebuilt a life that included herself. Part memoir and part practical guide, it sets out seven practices for women who have given for decades and are ready to receive.",
+  bio_short:"Marianne Okafor spent thirty years as a palliative care nurse. She now leads retreats for women in midlife. The Quiet Return is her first book.",
+  bio_medium:"Marianne Okafor worked as a palliative care nurse for thirty years before turning to the question her patients kept raising: what did I do for myself? She now leads retreats for women in midlife and lives in Bristol with her husband and two dogs. The Quiet Return is her first book.",
+  bio_long:"Marianne Okafor worked as a palliative care nurse for thirty years. Sitting with people at the end of their lives, she heard the same regret again and again from women who had cared for everyone but themselves.\n\nShe now leads retreats for women in midlife, helping them rebuild a life that includes their own needs. She lives in Bristol with her husband and two dogs. The Quiet Return is her first book.",
+  talking_points:["Why women who care for others often cannot name their own needs","What thirty years in palliative care taught her about regret","The seven practices in the book and how to start with one","How to rest without guilt","Rebuilding identity in midlife"],
+  interview_questions:["What was the moment you realised you had left yourself out of your own life?","What did your patients teach you about what matters?","Why is receiving so hard for women who are used to giving?","Which of the seven practices do readers find hardest?","What would you say to a woman who feels it is too late to change?","How did your family respond when you began to change?","What does a quiet return look like on an ordinary Tuesday?","What do you hope a reader does the day after finishing the book?"],
+  quotes:["You can describe everyone's needs but your own. Start there.","Rest is not a reward for finishing. It is how you begin.","Coming home to yourself is not selfish. It is overdue."],
+  captions:{
+    announce:"It's here. The Quiet Return by Marianne Okafor is a book for the woman everyone calls first. If you have spent years caring for everyone else, this one is for you.",
+    countdown:"Three days until The Quiet Return. Seven practices for women who have given for decades and are ready to receive.",
+    launch_day:"Launch day. The Quiet Return is out now. Thank you to everyone who has walked with me this far. Link in bio.",
+    quote:"A line from The Quiet Return that readers keep sending back to me. Which part lands for you?",
+    author:"Meet Marianne Okafor: thirty years a palliative care nurse, now leading retreats for women in midlife, and the author of The Quiet Return.",
+    thank_you:"One week in. Thank you for every message, photo and review. If the book has helped you, a short review helps other women find it."
+  },
+  hashtags:"#TheQuietReturn #NewBook #MidlifeWomen #PersonalGrowth #Memoir",
+  press:{
+    headline:"Former palliative care nurse publishes The Quiet Return, a guide for women who have spent decades caring for others",
+    subhead:"Marianne Okafor's first book combines memoir with seven practices for midlife",
+    body:"Marianne Okafor, who worked as a palliative care nurse for thirty years, has published her first book, The Quiet Return: Coming home to yourself after a life spent caring for everyone else.\n\nThe book tells the story of the year Okafor stopped, listened and rebuilt a life that included herself. It then sets out seven practices for women who have given for decades and are ready to receive.\n\nOkafor is available for interviews, podcasts and speaking engagements. Review copies are available on request."
+  }
+};
+const state = { inputs:Object.fromEntries(FIELDS.map(k=>[k,""])), text:{}, coverURL:"", photoURL:"", coverImg:null, photoImg:null, pal:null, isExample:false, drafted:true, blank:true, exCover:false, exPhoto:false };
+
+/* ---------- colour ---------- */
+function rgb2hsl(r,g,b){ r/=255;g/=255;b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2; let h=0,s=0;
+  if(mx!==mn){ const d=mx-mn; s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h = mx===r ? (g-b)/d+(g<b?6:0) : mx===g ? (b-r)/d+2 : (r-g)/d+4; h*=60; }
+  return [h,s,l]; }
+const hsl = (h,s,l) => "hsl(" + Math.round(h) + " " + Math.round(s*100) + "% " + Math.round(l*100) + "%)";
+function extractPalette(img){
+  let deepH=200, deepS=.3, accH=40, accS=.6;
+  try{
+    const c=document.createElement("canvas"); c.width=48; c.height=72;
+    const x=c.getContext("2d"); x.drawImage(img,0,0,48,72);
+    const d=x.getImageData(0,0,48,72).data;
+    const bins=Array.from({length:24},()=>({w:0,h:0,s:0})); let dr=0,dg=0,db=0,dn=0, ar=0,ag=0,ab=0;
+    for(let i=0;i<d.length;i+=4){
+      const [h,s,l]=rgb2hsl(d[i],d[i+1],d[i+2]); ar+=d[i];ag+=d[i+1];ab+=d[i+2];
+      if(l<.38){dr+=d[i];dg+=d[i+1];db+=d[i+2];dn++;}
+      const w=(l>.32&&l<.82)?s*s*(1-Math.abs(l-.55)*1.6):0; if(w>0.05){const b=bins[Math.floor(h/15)%24]; b.w+=w; b.h+=h*w; b.s+=s*w;}
+    }
+    const n=d.length/4;
+    const base = dn>n*.04 ? rgb2hsl(dr/dn,dg/dn,db/dn) : rgb2hsl(ar/n,ag/n,ab/n);
+    deepH=base[0]; deepS=Math.min(base[1],.55);
+    const top=bins.slice().sort((a,b)=>b.w-a.w)[0];
+    if(top && top.w>1){ accH=top.h/top.w; accS=Math.max(.35,Math.min(.8,top.s/top.w)); } else { accH=deepH; accS=.35; }
+  }catch(e){}
+  return {
+    deep:hsl(deepH,Math.max(deepS,.18),.15), deepSoft:hsl(deepH,Math.max(deepS,.18),.22),
+    paper:hsl(accH,.28,.955), paperEdge:hsl(accH,.22,.88),
+    accentOnPaper:hsl(accH,Math.min(accS,.7),.34), accentOnDeep:hsl(accH,accS,.72),
+    ink:hsl(deepH,.2,.14), inkSoft:hsl(deepH,.1,.36), onDeep:hsl(accH,.25,.95), onDeepSoft:hsl(accH,.15,.78)
+  };
+}
+
+/* ---------- images ---------- */
+const loadImage = src => new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+async function fileToDataURL(file, max){
+  const raw = await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); });
+  const img = await loadImage(raw); const k=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",.9);
+}
+function exampleCover(){
+  const c=document.createElement("canvas"); c.width=800; c.height=1200; const x=c.getContext("2d");
+  x.fillStyle="#16372F"; x.fillRect(0,0,800,1200);
+  x.fillStyle="#D9A441"; x.beginPath(); x.arc(400,470,170,0,Math.PI*2); x.fill();
+  x.fillStyle="#16372F"; x.fillRect(0,470,800,400);
+  x.strokeStyle="#D9A441"; x.lineWidth=3; for(let i=0;i<5;i++){ x.beginPath(); x.moveTo(120+i*18,500+i*34); x.lineTo(680-i*18,500+i*34); x.stroke(); }
+  x.fillStyle="#F3EBD8"; x.textAlign="center"; x.font="600 84px Georgia,serif"; x.fillText("The Quiet",400,830); x.fillText("Return",400,925);
+  x.font="28px Georgia,serif"; x.fillStyle="#D9A441"; x.fillText("MARIANNE OKAFOR",400,1100);
+  return c.toDataURL("image/jpeg",.9);
+}
+function examplePhoto(){
+  const c=document.createElement("canvas"); c.width=600; c.height=600; const x=c.getContext("2d");
+  x.fillStyle="#C9B9A0"; x.fillRect(0,0,600,600);
+  x.fillStyle="#7A5B45"; x.beginPath(); x.arc(300,235,105,0,Math.PI*2); x.fill();
+  x.beginPath(); x.ellipse(300,560,210,190,0,0,Math.PI*2); x.fill();
+  return c.toDataURL("image/jpeg",.9);
+}
+function dataURLBytes(u){ const b=atob(u.split(",")[1]); const a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a; }
+
+/* ---------- canvas text ---------- */
+function wrap(ctx,text,maxW){ const out=[]; for(const para of String(text).split("\n")){ let line="";
+  for(const w of para.split(/\s+/).filter(Boolean)){ const t=line?line+" "+w:w; if(ctx.measureText(t).width>maxW && line){ out.push(line); line=w; } else line=t; }
+  if(line) out.push(line); } return out; }
+function fit(ctx,text,font,maxW,maxH,start,min,lh){ lh=lh||1.2;
+  for(let s=start;s>=min;s-=2){ ctx.font=font(s); const lines=wrap(ctx,text,maxW); if(lines.length*s*lh<=maxH) return {size:s,lines,lh}; }
+  ctx.font=font(min); let lines=wrap(ctx,text,maxW); const n=Math.max(1,Math.floor(maxH/(min*lh)));
+  if(lines.length>n){ lines=lines.slice(0,n); lines[n-1]=lines[n-1].replace(/\s*\S*$/,"")+"…"; }
+  return {size:min,lines,lh}; }
+function put(ctx,f,font,x,y,color,align){ ctx.font=font(f.size); ctx.fillStyle=color; ctx.textAlign=align||"left"; ctx.textBaseline="top";
+  f.lines.forEach((l,i)=>ctx.fillText(l,x,y+i*f.size*f.lh)); return y+f.lines.length*f.size*f.lh; }
+function label(ctx,text,x,y,color,size,align){ ctx.font="600 "+size+"px "+SANS; ctx.fillStyle=color; ctx.textAlign=align||"left"; ctx.textBaseline="top";
+  if("letterSpacing" in ctx) ctx.letterSpacing=Math.round(size*.18)+"px"; ctx.fillText(String(text).toUpperCase(),x,y); if("letterSpacing" in ctx) ctx.letterSpacing="0px"; }
+const serif = w => s => w+" "+s+"px "+SERIF, sans = w => s => w+" "+s+"px "+SANS;
+function coverBox(h,maxW){ const im=state.coverImg; let w=h*im.width/im.height; if(maxW && w>maxW){ w=maxW; h=w*im.height/im.width; } return {w,h}; }
+function drawCover(ctx,x,y,w,h){ ctx.save(); ctx.shadowColor="rgba(0,0,0,.38)"; ctx.shadowBlur=h*.06; ctx.shadowOffsetY=h*.025; ctx.drawImage(state.coverImg,x,y,w,h); ctx.restore(); }
+function launchLabel(){ const d=state.inputs.launch; if(!d) return "Out now"; const dt=new Date(d+"T12:00:00"); if(isNaN(dt) || dt<=new Date()) return "Out now";
+  return "Coming "+dt.toLocaleDateString("en-US",{month:"long",day:"numeric"}); }
+function launchLong(){ const d=state.inputs.launch; if(!d) return ""; const dt=new Date(d+"T12:00:00"); return isNaN(dt)?"":dt.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
+
+/* ---------- graphics ---------- */
+const GFX = [
+  {name:"announcement", title:"Announcement", w:1080, h:1080, draw(ctx,p,i){
+    ctx.fillStyle=p.deep; ctx.fillRect(0,0,1080,1080);
+    const b=coverBox(600,560); drawCover(ctx,(1080-b.w)/2,90,b.w,b.h);
+    label(ctx,"New book",540,770,p.accentOnDeep,26,"center");
+    const t=fit(ctx,i.title,serif(600),920,150,68,38,1.12); const y=put(ctx,t,serif(600),540,822,p.onDeep,"center");
+    ctx.font="500 30px "+SANS; ctx.fillStyle=p.onDeepSoft; ctx.textAlign="center"; ctx.fillText(i.author,540,Math.min(y+18,1010)); }},
+  ...[0,1,2].map(n=>({name:"quote-"+(n+1), title:"Quote "+(n+1), w:1080, h:1080, draw(ctx,p,i,t){
+    const dark=n===1; ctx.fillStyle=dark?p.deep:p.paper; ctx.fillRect(0,0,1080,1080);
+    ctx.font="600 260px "+SERIF; ctx.fillStyle=dark?p.accentOnDeep:p.accentOnPaper; ctx.textAlign="left"; ctx.textBaseline="top"; ctx.fillText("“",86,60);
+    const q=fit(ctx,t.quotes[n]||t.tagline||i.title,serif(400),880,470,72,38,1.25); put(ctx,q,serif(400),100,300,dark?p.onDeep:p.ink);
+    const b=coverBox(190,150); drawCover(ctx,100,1080-90-b.h,b.w,b.h);
+    ctx.font="600 30px "+SANS; ctx.fillStyle=dark?p.onDeep:p.ink; ctx.textAlign="left"; ctx.fillText(i.author,100+b.w+32,1080-90-b.h+42);
+    const tt=fit(ctx,i.title,serif("italic 400"),700-b.w,44,30,22,1.2); put(ctx,tt,serif("italic 400"),100+b.w+32,1080-90-b.h+88,dark?p.onDeepSoft:p.inkSoft); }})),
+  {name:"author", title:"Meet the author", w:1080, h:1080, draw(ctx,p,i,t){
+    ctx.fillStyle=p.paper; ctx.fillRect(0,0,1080,1080);
+    const im=state.photoImg, r=205, cx=540, cy=300, s=Math.min(im.width,im.height);
+    ctx.fillStyle=p.accentOnPaper; ctx.beginPath(); ctx.arc(cx,cy,r+10,0,Math.PI*2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip(); ctx.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,cx-r,cy-r,r*2,r*2); ctx.restore();
+    label(ctx,"Meet the author",540,570,p.accentOnPaper,26,"center");
+    const n=fit(ctx,i.author,serif(600),900,80,66,40,1.1); const y=put(ctx,n,serif(600),540,618,p.ink,"center");
+    const b=fit(ctx,t.bio_short,sans(400),820,230,32,22,1.42); put(ctx,b,sans(400),540,y+26,p.inkSoft,"center");
+    const tt=fit(ctx,i.title,serif("italic 400"),900,40,30,22,1.2); put(ctx,tt,serif("italic 400"),540,1000,p.accentOnPaper,"center"); }},
+  {name:"story", title:"Story", w:1080, h:1920, draw(ctx,p,i){
+    ctx.fillStyle=p.deep; ctx.fillRect(0,0,1080,1920);
+    label(ctx,launchLabel(),540,250,p.accentOnDeep,34,"center");
+    const b=coverBox(900,760); drawCover(ctx,(1080-b.w)/2,350,b.w,b.h);
+    const t=fit(ctx,i.title,serif(600),900,200,76,44,1.12); const y=put(ctx,t,serif(600),540,1340,p.onDeep,"center");
+    ctx.font="500 34px "+SANS; ctx.fillStyle=p.onDeepSoft; ctx.textAlign="center"; ctx.fillText(i.author,540,y+24);
+    label(ctx,"Link in bio",540,1720,p.accentOnDeep,28,"center"); }},
+  {name:"banner", title:"Link banner", w:1200, h:628, draw(ctx,p,i){
+    ctx.fillStyle=p.paper; ctx.fillRect(0,0,1200,628);
+    const b=coverBox(500,360); drawCover(ctx,70,(628-b.h)/2,b.w,b.h);
+    const x=70+b.w+64, w=1200-x-64;
+    label(ctx,launchLabel(),x,120,p.accentOnPaper,22);
+    const t=fit(ctx,i.title,serif(600),w,170,62,34,1.12); let y=put(ctx,t,serif(600),x,164,p.ink);
+    if(i.subtitle){ const s=fit(ctx,i.subtitle,sans(400),w,120,28,20,1.35); y=put(ctx,s,sans(400),x,y+18,p.inkSoft); }
+    ctx.font="600 26px "+SANS; ctx.fillStyle=p.ink; ctx.textAlign="left"; ctx.fillText(i.author,x,Math.min(y+26,540)); }}
+];
+function renderGraphics(){
+  const host=$("gfx"); host.textContent="";
+  GFX.forEach((g,n)=>{
+    const c=document.createElement("canvas"); c.width=g.w; c.height=g.h; g.canvas=c;
+    try{ g.draw(c.getContext("2d"),state.pal,state.inputs,state.text); }catch(e){ console.error(e); }
+    const fig=document.createElement("figure"), cap=document.createElement("figcaption"), left=document.createElement("div"), btn=document.createElement("button");
+    left.innerHTML="<strong>"+esc(g.title)+"</strong> <span>"+g.w+" × "+g.h+"</span>"; btn.type="button"; btn.textContent="Save"; btn.className="save";
+    btn.onclick=async()=>{ const blob=await new Promise(r=>c.toBlob(r,"image/png")); saveFile(fileName(g,n),blob,btn); };
+    cap.append(left,btn); fig.append(c,cap); host.append(fig);
+  });
+  $("quoteNote").hidden=!state.drafted;
+  applySaveAvailability();
+}
+const fileName = (g,n) => String(n+1).padStart(2,"0")+"-"+g.name+"-"+g.w+"x"+g.h+".png";
+
+/* ---------- media kit ---------- */
+const KIT_CSS = `
+.kit{--deep:#111;--paper:#faf8f4;--edge:#ddd;--acc:#555;--accD:#ccc;--ink:#111;--soft:#555;--on:#fff;--onS:#ccc;
+  font-family:"Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.6;font-size:16px}
+.kit *{box-sizing:border-box}
+.kit .in{max-width:880px;margin:0 auto;padding:0 24px}
+.kit .hero{background:var(--deep);color:var(--on);padding:56px 0}
+.kit .hero .in{display:flex;flex-wrap:wrap;gap:40px;align-items:center}
+.kit .hero img{width:230px;max-width:60%;height:auto;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.kit .hero div{flex:1 1 300px;min-width:0}
+.kit .eyebrow{font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accD);margin:0 0 10px}
+.kit h1{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:clamp(32px,6vw,50px);line-height:1.08;margin:0 0 12px;text-wrap:balance}
+.kit .sub{font-size:19px;color:var(--onS);margin:0 0 18px}
+.kit .by{font-weight:600;margin:0 0 20px}
+.kit .btn{display:inline-block;background:var(--accD);color:var(--deep);font-weight:600;text-decoration:none;padding:10px 18px;border-radius:4px}
+.kit section{padding:44px 0;border-bottom:1px solid var(--edge)}
+.kit h2{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:28px;margin:0 0 16px}
+.kit h3{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:24px 0 6px}
+.kit p{margin:0 0 12px;max-width:66ch}
+.kit .lede{font-family:"Fraunces",Georgia,serif;font-size:22px;line-height:1.4}
+.kit .author{display:flex;flex-wrap:wrap;gap:32px}
+.kit .author img{width:200px;height:200px;object-fit:cover;border-radius:50%}
+.kit .author div{flex:1 1 320px;min-width:0}
+.kit ol,.kit ul{margin:0;padding-left:22px;max-width:66ch}
+.kit li{margin-bottom:8px}
+.kit blockquote{font-family:"Fraunces",Georgia,serif;font-size:21px;line-height:1.4;margin:0 0 16px;padding-left:18px;border-left:3px solid var(--acc);max-width:60ch}
+.kit dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:0}
+.kit dt{color:var(--soft)} .kit dd{margin:0;overflow-wrap:anywhere}
+.kit .dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.kit .dl a{border:1px solid var(--acc);color:var(--acc);text-decoration:none;padding:8px 14px;border-radius:4px;font-weight:600;font-size:14px}
+.kit footer{padding:28px 0;color:var(--soft);font-size:14px}
+`;
+function kitBody(){
+  const i=state.inputs, t=state.text, p=state.pal, when=launchLong();
+  const vars="--deep:"+p.deep+";--paper:"+p.paper+";--edge:"+p.paperEdge+";--acc:"+p.accentOnPaper+";--accD:"+p.accentOnDeep+";--ink:"+p.ink+";--soft:"+p.inkSoft+";--on:"+p.onDeep+";--onS:"+p.onDeepSoft;
+  const li = a => (a||[]).filter(Boolean).map(x=>"<li>"+esc(x)+"</li>").join("");
+  const s=slug(i.title);
+  return '<div class="kit" style="'+vars+'">'+
+  '<div class="hero"><div class="in"><img src="'+state.coverURL+'" alt="Cover of '+esc(i.title)+'"><div>'+
+    '<p class="eyebrow">Media kit</p><h1>'+esc(i.title)+'</h1>'+(i.subtitle?'<p class="sub">'+esc(i.subtitle)+'</p>':'')+
+    '<p class="by">'+esc(i.author)+'</p>'+(i.buy?'<a class="btn" href="'+esc(i.buy)+'">Get the book</a>':'')+'</div></div></div>'+
+  '<section><div class="in"><h2>About the book</h2><p class="lede">'+esc(t.tagline)+'</p>'+
+    '<h3>Short description</h3>'+paras(t.summary_short)+'<h3>Full description</h3>'+paras(t.summary_long)+'</div></section>'+
+  '<section><div class="in"><h2>About the author</h2><div class="author"><img src="'+state.photoURL+'" alt="'+esc(i.author)+'"><div>'+
+    '<h3 style="margin-top:0">50 words</h3>'+paras(t.bio_short)+'<h3>100 words</h3>'+paras(t.bio_medium)+'<h3>Full bio</h3>'+paras(t.bio_long)+'</div></div></div></section>'+
+  '<section><div class="in"><h2>Talking points</h2><ul>'+li(t.talking_points)+'</ul></div></section>'+
+  '<section><div class="in"><h2>Suggested interview questions</h2><ol>'+li(t.interview_questions)+'</ol></div></section>'+
+  '<section><div class="in"><h2>'+(state.drafted?'Key messages':'From the book')+'</h2>'+(t.quotes||[]).filter(Boolean).map(q=>"<blockquote>"+esc(q)+"</blockquote>").join("")+'</div></section>'+
+  '<section><div class="in"><h2>Book details</h2><dl><dt>Title</dt><dd>'+esc(i.title)+(i.subtitle?": "+esc(i.subtitle):"")+'</dd><dt>Author</dt><dd>'+esc(i.author)+'</dd>'+
+    (i.genre?'<dt>Genre</dt><dd>'+esc(i.genre)+'</dd>':'')+(when?'<dt>Publication date</dt><dd>'+esc(when)+'</dd>':'')+
+    (i.buy?'<dt>Available at</dt><dd><a href="'+esc(i.buy)+'">'+esc(i.buy)+'</a></dd>':'')+
+    (i.contact?'<dt>Media contact</dt><dd>'+esc(i.contact)+'</dd>':'')+'</dl>'+
+    '<h3>Downloads</h3><div class="dl"><a download="'+s+'-cover.jpg" href="'+state.coverURL+'">Book cover</a><a download="'+s+'-author-photo.jpg" href="'+state.photoURL+'">Author photo</a></div></div></section>'+
+  '<footer><div class="in">'+esc(i.author)+' is available for interviews, podcasts and speaking.'+(i.contact?' Contact '+esc(i.contact)+'.':'')+'</div></footer></div>';
+}
+function kitDocument(){
+  const i=state.inputs;
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(i.title)+' | Media kit</title>'+
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@400;500;600&display=swap">'+
+    '<style>body{margin:0}'+KIT_CSS+'</'+'style></head><body>'+kitBody()+'</body></html>';
+}
+
+/* ---------- captions, press, editor ---------- */
+const CAP_NAMES = {announce:"Announcement", countdown:"Countdown (3 days before)", launch_day:"Launch day", quote:"Quote post", author:"Meet the author", thank_you:"One week after"};
+function copyBtn(getText){ const b=document.createElement("button"); b.type="button"; b.textContent="Copy";
+  b.onclick=()=>{ const done=()=>{ b.textContent="Copied"; setTimeout(()=>b.textContent="Copy",1500); };
+    try{ navigator.clipboard.writeText(getText()).then(done,()=>{ b.textContent="Select and copy"; }); }catch(e){ b.textContent="Select and copy"; } };
+  return b; }
+function renderCaptions(){
+  const host=$("caps"); host.textContent="";
+  for(const k of Object.keys(CAP_NAMES)){ const txt=(state.text.captions||{})[k]; if(!txt) continue;
+    const full=txt+"\n\n"+(state.text.hashtags||"");
+    const card=document.createElement("div"), head=document.createElement("header"), h=document.createElement("h3"), p=document.createElement("p");
+    card.className="card"; h.textContent=CAP_NAMES[k]; p.textContent=full; head.append(h,copyBtn(()=>full)); card.append(head,p); host.append(card); }
+}
+function captionsText(){ return Object.keys(CAP_NAMES).map(k=>CAP_NAMES[k].toUpperCase()+"\n"+((state.text.captions||{})[k]||"")+"\n\n"+(state.text.hashtags||"")).join("\n\n----------\n\n"); }
+function pressText(){
+  const i=state.inputs, t=state.text, pr=t.press||{}, when=launchLong();
+  return ["FOR IMMEDIATE RELEASE"+(when?"\n"+when:""), pr.headline||"", pr.subhead||"", pr.body||"",
+    "About the author\n"+(t.bio_medium||""), "About the book\n"+i.title+(i.subtitle?": "+i.subtitle:"")+" by "+i.author+(i.genre?"\nGenre: "+i.genre:"")+(i.buy?"\nAvailable at: "+i.buy:""),
+    "Media contact\n"+(i.contact||"[add contact email]"), "###"].filter(Boolean).join("\n\n");
+}
+const EDIT_LABELS = {tagline:"Tagline", summary_short:"Short description", summary_long:"Full description", bio_short:"Bio, 50 words", bio_medium:"Bio, 100 words", bio_long:"Full bio",
+  talking_points:"Talking points (one per line)", interview_questions:"Interview questions (one per line)", quotes:"Quote graphics (one per line, up to 3)", hashtags:"Hashtags",
+  "captions.announce":"Caption: announcement","captions.countdown":"Caption: countdown","captions.launch_day":"Caption: launch day","captions.quote":"Caption: quote post","captions.author":"Caption: meet the author","captions.thank_you":"Caption: one week after",
+  "press.headline":"Press release headline","press.subhead":"Press release subhead","press.body":"Press release body"};
+function renderEditor(){
+  const host=$("edit"); host.textContent="";
+  for(const key of Object.keys(EDIT_LABELS)){
+    const [a,b]=key.split("."); const val=b?(state.text[a]||{})[b]:state.text[a]; const isArr=Array.isArray(val);
+    const lab=document.createElement("label"), ta=document.createElement("textarea");
+    lab.textContent=EDIT_LABELS[key]; ta.id="e-"+key.replace(".","-"); ta.value=isArr?val.join("\n"):(val||""); ta.rows=isArr?Math.max(3,val.length):3;
+    ta.oninput=()=>{ const v=isArr?ta.value.split("\n").map(s=>s.trim()).filter(Boolean):ta.value;
+      if(b){ state.text[a]=state.text[a]||{}; state.text[a][b]=v; } else state.text[a]=v;
+      clearTimeout(renderEditor.t); renderEditor.t=setTimeout(()=>renderAll(false),350); };
+    lab.append(ta); host.append(lab);
+  }
+}
+function renderAll(withEditor){
+  state.blank=false; $("empty").hidden=true; $("out").hidden=false;
+  $("kitName").textContent=state.inputs.title?"Kit: "+state.inputs.title:"Kit";
+  $("kitPreview").innerHTML="<style>"+KIT_CSS+"</"+"style>"+kitBody();
+  renderGraphics(); renderCaptions(); $("press").textContent=pressText();
+  if(withEditor!==false) renderEditor();
+}
+
+/* ---------- saving ---------- */
+let sample=null;
+const downloads={ save: async ({filename,data})=>{ const blob=data instanceof Blob?data:new Blob([data]); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); } };
+function applySaveAvailability(){ document.querySelectorAll("button.save").forEach(b=>b.hidden=!downloads); $("zip").hidden=!downloads||state.blank; }
+async function saveFile(filename,data,btn){
+  const old=btn.textContent; btn.disabled=true;
+  try{ await downloads.save({filename,data}); btn.textContent="Downloaded"; }
+  catch(e){ btn.textContent = e && e.code==="declined" ? old : e && e.code==="rate_limited" ? "Try again in a moment" : "Could not save"; }
+  finally{ btn.disabled=false; setTimeout(()=>btn.textContent=old,2000); }
+}
+$("zip").onclick=async()=>{
+  const btn=$("zip"); btn.disabled=true; btn.textContent="Packing…";
+  try{
+    const z=new JSZip(), s=slug(state.inputs.title);
+    z.file("media-kit.html",kitDocument()); z.file("captions.txt",captionsText()); z.file("press-release.txt",pressText());
+    z.file("images/"+s+"-cover.jpg",dataURLBytes(state.coverURL)); z.file("images/"+s+"-author-photo.jpg",dataURLBytes(state.photoURL));
+    for(let n=0;n<GFX.length;n++){ const blob=await new Promise(r=>GFX[n].canvas.toBlob(r,"image/png")); z.file("social/"+fileName(GFX[n],n),blob); }
+    const out=await z.generateAsync({type:"blob"});
+    btn.textContent="Download full kit (.zip)"; await saveFile(s+"-launch-kit.zip",out,btn);
+  }catch(e){ console.error(e); btn.disabled=false; btn.textContent="Could not pack the kit"; setTimeout(()=>btn.textContent="Download full kit (.zip)",2500); }
+};
+$("copyPress").replaceWith(Object.assign(copyBtn(pressText),{id:"copyPress"}));
+
+/* ---------- writing with Claude ---------- */
+function prompt(i){
+  const lines=i.lines.split("\n").map(s=>s.trim()).filter(Boolean);
+  return "You are writing a launch media kit for a book. Use only facts given below. Do not invent awards, sales figures, credentials, endorsements, dates or places. "+
+  "Write plainly and warmly, with no hype words and no em dashes. Third person for bios, summaries and the press release. First person (the author's voice) for social captions.\n\n"+
+  "BOOK TITLE: "+i.title+"\nSUBTITLE: "+(i.subtitle||"(none)")+"\nAUTHOR: "+i.author+"\nGENRE: "+(i.genre||"(not given)")+"\nLAUNCH DATE: "+(launchLong()||"(not given)")+
+  "\n\nBOOK DESCRIPTION:\n"+i.desc.slice(0,6000)+"\n\nAUTHOR BIO NOTES:\n"+i.bio.slice(0,4000)+"\n\n"+
+  (lines.length ? "LINES FROM THE BOOK (use up to 3 of these word for word as \"quotes\", choosing the shortest and strongest):\n"+lines.slice(0,20).join("\n")
+               : "No lines from the book were given. For \"quotes\", write 3 key messages of at most 22 words each that restate ideas from the description.")+
+  "\n\nReply with only one JSON object with exactly these keys:\n"+
+  '{"tagline": string (max 12 words), "summary_short": string (about 50 words), "summary_long": string (about 150 words, 2 paragraphs separated by a blank line), '+
+  '"bio_short": string (about 50 words), "bio_medium": string (about 100 words), "bio_long": string (150 to 200 words, 2 paragraphs; shorter if the notes are thin), '+
+  '"talking_points": [5 strings], "interview_questions": [8 strings], "quotes": [3 strings], '+
+  '"captions": {"announce": string, "countdown": string, "launch_day": string, "quote": string, "author": string, "thank_you": string} (each 25 to 60 words, no hashtags inside), '+
+  '"hashtags": string (5 to 7 hashtags separated by spaces), '+
+  '"press": {"headline": string, "subhead": string, "body": string (3 to 4 short paragraphs separated by blank lines, news style, ending with interview availability)}}';
+}
+function mergeText(d,base){
+  const t=JSON.parse(JSON.stringify(base)), str=v=>typeof v==="string"&&v.trim(), arr=v=>Array.isArray(v)&&v.filter(x=>typeof x==="string"&&x.trim()).length;
+  if(!d || typeof d!=="object") return t;
+  for(const k of ["tagline","summary_short","summary_long","bio_short","bio_medium","bio_long","hashtags"]) if(str(d[k])) t[k]=d[k].trim();
+  for(const k of ["talking_points","interview_questions","quotes"]) if(arr(d[k])) t[k]=d[k].filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim());
+  t.quotes=t.quotes.slice(0,3);
+  for(const g of ["captions","press"]) if(d[g] && typeof d[g]==="object") for(const k of Object.keys(t[g])) if(str(d[g][k])) t[g][k]=d[g][k].trim();
+  return t;
+}
+function plainText(i){ // used when Claude writing is not available in this view
+  const first=(i.desc.split(/(?<=[.!?])\s+/)[0]||i.desc).trim(), lines=i.lines.split("\n").map(s=>s.trim()).filter(Boolean);
+  return { tagline:i.subtitle||first, summary_short:first, summary_long:i.desc, bio_short:i.bio, bio_medium:i.bio, bio_long:i.bio,
+    talking_points:["Why "+i.author+" wrote "+i.title,"Who the book is for","The main idea of the book","What readers can do differently after reading","What comes next for "+i.author],
+    interview_questions:["What led you to write "+i.title+"?","Who did you write it for?","What is the one idea you most want readers to take away?","What was the hardest part to write?","What surprised you while writing it?","How has the book changed you?","What should a reader do first after finishing it?","Where can people find you and the book?"],
+    quotes:lines.length?lines.slice(0,3):[i.subtitle||first],
+    captions:{announce:"My new book, "+i.title+", is here. "+first, countdown:"Three days until "+i.title+" is out.", launch_day:i.title+" is out today. Link in bio.", quote:"A line from "+i.title+".", author:"A little about me and why I wrote "+i.title+".", thank_you:"Thank you for the support for "+i.title+". If it helped you, a short review helps others find it."},
+    hashtags:"#"+i.title.replace(/[^A-Za-z0-9]/g,"")+" #NewBook #BookLaunch",
+    press:{headline:i.author+" publishes "+i.title, subhead:i.subtitle||"", body:i.desc+"\n\n"+i.author+" is available for interviews."} };
+}
+const ERR = {not_granted:"Claude writing was not allowed, so the kit uses your text as written.", rate_limited:"Claude is busy. Wait a minute, then build again.",
+  sampling_disabled:"Claude writing is not available on this account right now.", invalid_json:"The draft came back in the wrong shape. Build again.", cancelled:"Stopped. The kit uses your text as written."};
+let ctl=null;
+$("stop").onclick=()=>ctl&&ctl.abort();
+$("f").onsubmit=async ev=>{
+  ev.preventDefault();
+  const i={}; FIELDS.forEach(k=>i[k]=$(k).value.trim());
+  const st=$("status"), build=$("build"); st.className="status";
+  const isEx=i.title===EXAMPLE.title;
+  if(!state.coverImg || !state.photoImg || (!isEx && (state.exCover||state.exPhoto))){
+    st.className="status bad"; st.textContent="Choose the book cover and the author photo first."; return; }
+  state.inputs=i;
+  if(!isEx){ try{ localStorage.setItem("lks-inputs",JSON.stringify(i)); }catch(e){} }
+  build.disabled=true; state.isExample=false; $("exampleNote").hidden=true;
+  const hasLines=i.lines.split("\n").some(s=>s.trim()), base=plainText(i);
+  if(!sample){ state.text=base; state.drafted=!hasLines; renderAll(); build.disabled=false;
+    st.textContent="Kit built. Open Edit text to polish the wording, then download."; return; }
+  st.textContent="Writing the kit. This usually takes under a minute…"; $("stop").hidden=false; ctl=new AbortController();
+  try{
+    const d=await sample.json(prompt(i),{signal:ctl.signal,cache:false,onText:({text})=>{ st.textContent="Writing the kit… "+text.length.toLocaleString()+" characters so far"; }});
+    state.text=mergeText(d,base); state.drafted=!hasLines; renderAll(); st.textContent="Kit ready. Check the text in Edit text before sending it to the author.";
+  }catch(e){
+    const code=e&&e.code; st.className="status bad"; st.textContent=ERR[code]||"Claude could not write the kit just now. Build again in a moment.";
+    state.text=base; state.drafted=!hasLines; renderAll();
+  }finally{ build.disabled=false; $("stop").hidden=true; }
+};
+
+/* ---------- inputs ---------- */
+async function setImage(kind,url){ const img=await loadImage(url);
+  if(kind==="cover"){ state.coverURL=url; state.coverImg=img; state.pal=extractPalette(img); $("coverPrev").src=url; }
+  else { state.photoURL=url; state.photoImg=img; $("photoPrev").src=url; } }
+$("coverFile").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ await setImage("cover",await fileToDataURL(f,1600)); state.exCover=false; if(!state.blank) renderAll(false); }catch(x){ $("status").className="status bad"; $("status").textContent="That cover image could not be read. Try a JPG or PNG."; } };
+$("photoFile").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ await setImage("photo",await fileToDataURL(f,1200)); state.exPhoto=false; if(!state.blank) renderAll(false); }catch(x){ $("status").className="status bad"; $("status").textContent="That photo could not be read. Try a JPG or PNG."; } };
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(o=>{ const on=o===b; o.setAttribute("aria-selected",on); $("tab-"+o.dataset.tab).hidden=!on; }); });
+
+/* ---------- start ---------- */
+(async function start(){
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem("lks-inputs")||"null"); }catch(e){}
+  if(saved && saved.title && saved.title!==EXAMPLE.title) FIELDS.forEach(k=>$(k).value=saved[k]||"");
+  $("loadEx").onclick=async()=>{
+    state.inputs={...EXAMPLE}; state.text=JSON.parse(JSON.stringify(EXAMPLE_TEXT)); state.isExample=true; state.drafted=true;
+    FIELDS.forEach(k=>$(k).value=EXAMPLE[k]||""); $("exampleNote").hidden=false; $("status").textContent="";
+    await setImage("cover",exampleCover()); await setImage("photo",examplePhoto()); state.exCover=state.exPhoto=true; renderAll(); };
+  try{ await Promise.all(['600 40px "Fraunces"','400 40px "Fraunces"','italic 400 40px "Fraunces"','400 20px "Instrument Sans"','500 20px "Instrument Sans"','600 20px "Instrument Sans"'].map(f=>document.fonts.load(f))); if(!state.blank) renderGraphics(); }catch(e){}
+  applySaveAvailability();
+})();
+})();
+</script>
+
+</body>
+</html>

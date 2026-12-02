@@ -98,13 +98,13 @@ button:disabled{opacity:.55;cursor:default}
           <label>Genre<input type="text" id="genre"></label>
           <label>Launch date<input type="date" id="launch"></label>
         </div>
-        <label>Buy link<input type="url" id="buy" placeholder="https://"></label>
+        <label>Buy or pre-order link <small>Optional. Leave it blank if the book is not on sale yet; you can add it later.</small><input type="url" id="buy" placeholder="https://"></label>
         <label>Media contact email<input type="email" id="contact"></label>
         <div class="picks">
           <label class="pick"><img id="coverPrev" alt="Book cover preview"><input type="file" id="coverFile" accept="image/*">Book cover<span>Choose image</span></label>
           <label class="pick"><img id="photoPrev" alt="Author photo preview"><input type="file" id="photoFile" accept="image/*">Author photo<span>Choose image</span></label>
         </div>
-        <label>Book description <small>The back-cover blurb or Amazon description.</small><textarea id="desc" rows="5" required></textarea></label>
+        <label>Book description <small>The back-cover blurb, or what the book is about in your own words.</small><textarea id="desc" rows="5" required></textarea></label>
         <label>Author bio <small>Rough notes are fine. Only facts given here are used.</small><textarea id="bio" rows="4" required></textarea></label>
         <label>Lines from the book <small>Optional, one per line. These become the quote graphics.</small><textarea id="lines" rows="3"></textarea></label>
         <div class="actions">
@@ -363,7 +363,7 @@ function kitBody(){
   return '<div class="kit" style="'+vars+'">'+
   '<div class="hero"><div class="in"><img src="'+state.coverURL+'" alt="Cover of '+esc(i.title)+'"><div>'+
     '<p class="eyebrow">Media kit</p><h1>'+esc(i.title)+'</h1>'+(i.subtitle?'<p class="sub">'+esc(i.subtitle)+'</p>':'')+
-    '<p class="by">'+esc(i.author)+'</p>'+(i.buy?'<a class="btn" href="'+esc(i.buy)+'">Get the book</a>':'')+'</div></div></div>'+
+    '<p class="by">'+esc(i.author)+'</p>'+(i.buy?'<a class="btn" href="'+esc(i.buy)+'">Get the book</a>':(when&&launchLabel()!=="Out now"?'<p class="sub">Coming '+esc(when)+'</p>':''))+'</div></div></div>'+
   '<section><div class="in"><h2>About the book</h2><p class="lede">'+esc(t.tagline)+'</p>'+
     '<h3>Short description</h3>'+paras(t.summary_short)+'<h3>Full description</h3>'+paras(t.summary_long)+'</div></section>'+
   '<section><div class="in"><h2>About the author</h2><div class="author"><img src="'+state.photoURL+'" alt="'+esc(i.author)+'"><div>'+

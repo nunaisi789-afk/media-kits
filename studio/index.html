@@ -38,10 +38,17 @@ header.top p{margin:0;color:var(--muted)}
 form{display:flex;flex-direction:column;gap:12px}
 label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:13px}
 label small{font-weight:400;color:var(--muted)}
-input[type=text],input[type=date],input[type=url],input[type=email],textarea{
+input[type=text],input[type=date],input[type=url],input[type=email],select,textarea{
   font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
 textarea{resize:vertical;min-height:84px}
 input:focus-visible,textarea:focus-visible,button:focus-visible,.pick:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.intake{border:1px solid var(--line,#ccc);border-radius:8px;padding:12px 14px;margin:6px 0 0;display:grid;gap:10px;min-width:0}
+.intake legend{font-weight:600;padding:0 6px}
+.intake .row2{align-items:end}
+.intake .hint{margin:0;font-size:13px;opacity:.8}
+.intake .checks{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px}
+.intake .checks label,.intake .consent{display:flex;gap:6px;align-items:center;flex-direction:row;font-size:13px}
+.intake .consent{align-items:flex-start}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pick{border:1px dashed var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center}
@@ -107,6 +114,30 @@ button:disabled{opacity:.55;cursor:default}
         <label>Book description <small>The back-cover blurb, or what the book is about in your own words.</small><textarea id="desc" rows="5" required></textarea></label>
         <label>Author bio <small>Rough notes are fine. Only facts given here are used.</small><textarea id="bio" rows="4" required></textarea></label>
         <label>Lines from the book <small>Optional, one per line. These become the quote graphics.</small><textarea id="lines" rows="3"></textarea></label>
+        <fieldset class="intake">
+          <legend>For your press campaign</legend>
+          <p class="hint">We use these to submit your book to reviewers, magazines, podcasts and press sites for you. Fill in what you can; leave the rest blank.</p>
+          <div class="row2">
+            <label>Your email for outlets<input type="email" id="in_email"></label>
+            <label>Where you live <small>City, country</small><input type="text" id="in_location"></label>
+          </div>
+          <label>Website and social links <small>One per line</small><textarea id="in_links" rows="3" placeholder="https://"></textarea></label>
+          <div class="checks" role="group" aria-label="Formats">Formats
+            <label><input type="checkbox" value="Ebook" name="in_fmt">Ebook</label>
+            <label><input type="checkbox" value="Paperback" name="in_fmt">Paperback</label>
+            <label><input type="checkbox" value="Hardcover" name="in_fmt">Hardcover</label>
+            <label><input type="checkbox" value="Audiobook" name="in_fmt">Audiobook</label>
+          </div>
+          <div class="row2">
+            <label>Page count<input type="text" inputmode="numeric" id="in_pages"></label>
+            <label>ISBN <small>If you have one</small><input type="text" id="in_isbn"></label>
+          </div>
+          <label>Who the book is for <small>One or two sentences</small><textarea id="in_audience" rows="2"></textarea></label>
+          <label>3 topics you would love to talk about <small>One per line. Used for podcast pitches.</small><textarea id="in_topics" rows="3"></textarea></label>
+          <label>Review copies <select id="in_review"><option value="">Choose</option><option>Yes, send an ebook or PDF copy to reviewers</option><option>Yes, but ask me before each one</option><option>No review copies</option></select></label>
+          <label class="pick file">Book file for reviewers <small>PDF or EPUB, optional</small><input type="file" id="in_bookfile" accept=".pdf,.epub,application/pdf,application/epub+zip"><span id="in_bookname">Choose file</span></label>
+          <label class="consent"><input type="checkbox" id="in_consent">I'm happy for Nunaisi's team to submit my book to outlets on my behalf using these details.</label>
+        </fieldset>
         <div class="actions">
           <button type="submit" class="primary" id="build">Build the kit</button>
           <button type="button" id="stop" hidden>Stop</button>
@@ -429,6 +460,23 @@ function renderAll(withEditor){
   if(withEditor!==false) renderEditor();
 }
 
+/* ---------- campaign intake ---------- */
+const INTAKE=["in_email","in_location","in_links","in_pages","in_isbn","in_audience","in_topics","in_review"];
+let bookFile=null;
+function readIntake(){ const o={}; INTAKE.forEach(k=>o[k.slice(3)]=$(k).value.trim());
+  o.formats=[...document.querySelectorAll('input[name="in_fmt"]:checked')].map(x=>x.value); o.consent=$("in_consent").checked; return o; }
+function saveIntake(){ try{ localStorage.setItem("lks-intake",JSON.stringify(readIntake())); }catch(e){} }
+(function(){ let s=null; try{ s=JSON.parse(localStorage.getItem("lks-intake")||"null"); }catch(e){}
+  if(s){ INTAKE.forEach(k=>{ if(s[k.slice(3)]!=null) $(k).value=s[k.slice(3)]; });
+    document.querySelectorAll('input[name="in_fmt"]').forEach(x=>x.checked=(s.formats||[]).includes(x.value)); $("in_consent").checked=!!s.consent; }
+  document.querySelector(".intake").addEventListener("input",saveIntake); document.querySelector(".intake").addEventListener("change",saveIntake);
+  $("in_bookfile").onchange=e=>{ bookFile=e.target.files[0]||null; $("in_bookname").textContent=bookFile?bookFile.name:"Choose file"; };
+})();
+function intakeText(){ const i=state.inputs, o=readIntake(), L=s=>s?s:"(left blank)";
+  return ["CAMPAIGN INTAKE","","Book: "+i.title+(i.subtitle?": "+i.subtitle:""),"Author: "+i.author,"Genre: "+L(i.genre),"Launch date: "+L(i.launch),"Buy or pre-order link: "+L(i.buy),"Media contact email: "+L(i.contact),
+    "Email for outlets: "+L(o.email),"Location: "+L(o.location),"Links:\n"+L(o.links),"Formats: "+L(o.formats.join(", ")),"Page count: "+L(o.pages),"ISBN: "+L(o.isbn),
+    "Who it is for: "+L(o.audience),"Podcast topics:\n"+L(o.topics),"Review copies: "+L(o.review),"Book file included: "+(bookFile?"yes ("+bookFile.name+")":"no"),
+    "Consent to submit on her behalf: "+(o.consent?"yes":"NO, ask before submitting")].join("\n"); }
 /* ---------- saving ---------- */
 let sample=null;
 const downloads={ save: async ({filename,data})=>{ const blob=data instanceof Blob?data:new Blob([data]); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); } };
@@ -443,7 +491,7 @@ $("zip").onclick=async()=>{
   const btn=$("zip"); btn.disabled=true; btn.textContent="Packing…";
   try{
     const z=new JSZip(), s=slug(state.inputs.title);
-    z.file("media-kit.html",kitDocument()); z.file("captions.txt",captionsText()); z.file("press-release.txt",pressText());
+    z.file("media-kit.html",kitDocument()); z.file("intake.txt",intakeText()); z.file("intake.json",JSON.stringify({book:state.inputs,campaign:readIntake(),text:state.text},null,1)); if(bookFile) z.file("book/"+bookFile.name,bookFile); z.file("captions.txt",captionsText()); z.file("press-release.txt",pressText());
     z.file("images/"+s+"-cover.jpg",dataURLBytes(state.coverURL)); z.file("images/"+s+"-author-photo.jpg",dataURLBytes(state.photoURL));
     for(let n=0;n<GFX.length;n++){ const blob=await new Promise(r=>GFX[n].canvas.toBlob(r,"image/png")); z.file("social/"+fileName(GFX[n],n),blob); }
     const out=await z.generateAsync({type:"blob"});
